@@ -23,6 +23,10 @@ jobs:
           distribution: temurin
           java-version: 17
 
+      - name: Unzip app
+        run: |
+          if [ -f Al-Mushaf-Al-Sharif.zip ]; then unzip -q -o Al-Mushaf-Al-Sharif.zip -d app_src; fi
+
       - name: Create Capacitor Android project
         run: |
           npm init -y
