@@ -28,7 +28,10 @@ jobs:
           npm init -y
           npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6
           mkdir www
-          cp -r index.html style.css app.js sw.js manifest.webmanifest data fonts icons www/
+          F=$(find . -name index.html -not -path "./node_modules/*" -not -path "./www/*" | head -1)
+          [ -n "$F" ] || { echo "index.html not found in repo"; exit 1; }
+          D=$(dirname "$F")
+          cp -r "$D"/index.html "$D"/style.css "$D"/app.js "$D"/sw.js "$D"/manifest.webmanifest "$D"/data "$D"/fonts "$D"/icons www/
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.mushaf.app",
@@ -46,7 +49,7 @@ jobs:
           for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
             n=${d%%:*}; s=${d##*:}
             dir=android/app/src/main/res/mipmap-$n
-            $IM icons/icon-512.png -resize ${s}x${s} $dir/ic_launcher.png
+            $IM www/icons/icon-512.png -resize ${s}x${s} $dir/ic_launcher.png
             cp $dir/ic_launcher.png $dir/ic_launcher_round.png
           done
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
