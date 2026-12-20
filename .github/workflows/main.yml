@@ -36,6 +36,8 @@ jobs:
           [ -n "$F" ] || { echo "index.html not found in repo"; exit 1; }
           D=$(dirname "$F")
           cp -r "$D"/index.html "$D"/style.css "$D"/app.js "$D"/sw.js "$D"/manifest.webmanifest "$D"/data "$D"/fonts "$D"/icons www/
+          VER=$(grep -oP "APP_VERSION = '\K[0-9.]+" "$D/app.js")
+          echo "VER=$VER" >> "$GITHUB_ENV"
           cat > capacitor.config.json <<'JSON'
           {
             "appId": "com.mushaf.app",
@@ -45,6 +47,8 @@ jobs:
           JSON
           npx cap add android
           npx cap sync android
+          sed -i "s/versionCode 1\$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VER\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
 
       - name: App icon
         run: |
@@ -54,24 +58,37 @@ jobs:
             n=${d%%:*}; s=${d##*:}
             dir=android/app/src/main/res/mipmap-$n
             $IM www/icons/icon-512.png -resize ${s}x${s} $dir/ic_launcher.png
-            cp $dir/ic_launcher.png $dir/ic_launcher_round.png
+            $IM www/icons/icon-round-512.png -resize ${s}x${s} $dir/ic_launcher_round.png
           done
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+      - name: Use fixed signing key (so updates install over the old version)
+        run: |
+          K=$(find . -name debug.keystore -not -path "./node_modules/*" -not -path "./android/*" | head -1)
+          [ -n "$K" ] || { echo "signing/debug.keystore not found"; exit 1; }
+          mkdir -p ~/.android
+          cp "$K" ~/.android/debug.keystore
 
       - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
           ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "../Mushaf-v${VER}.apk"
+
+      - name: Show signing certificate
+        run: |
+          AS=$(ls $ANDROID_HOME/build-tools/*/apksigner | tail -1)
+          "$AS" verify --print-certs "Mushaf-v${VER}.apk" | head -3 || true
 
       - uses: actions/upload-artifact@v4
         with:
           name: Mushaf-APK
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          path: Mushaf-v${{ env.VER }}.apk
 
       - name: Publish APK as a release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: apk-${{ github.run_number }}
-          name: المصحف الشريف (APK)
-          files: android/app/build/outputs/apk/debug/app-debug.apk
+          tag_name: v${{ env.VER }}-build${{ github.run_number }}
+          name: المصحف الشريف ${{ env.VER }} (APK)
+          files: Mushaf-v${{ env.VER }}.apk
