@@ -30,7 +30,7 @@ jobs:
       - name: Create Capacitor Android project
         run: |
           npm init -y
-          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/filesystem@6 esbuild
+          npm i @capacitor/core@6 @capacitor/cli@6 @capacitor/android@6 @capacitor/app@6 @capacitor/filesystem@6 @capacitor/local-notifications@6 esbuild
           mkdir www
           F=$(find . -name index.html -not -path "./node_modules/*" -not -path "./www/*" | head -1)
           [ -n "$F" ] || { echo "index.html not found in repo"; exit 1; }
@@ -54,7 +54,7 @@ jobs:
           sed -i "s/versionCode 1\$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VER\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
           # ذاكرة أكبر + شاشة بدء خضراء بدل شعار Capacitor
-          sed -i 's#<application#<application android:largeHeap="true"#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/><uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/><application android:largeHeap="true"#' android/app/src/main/AndroidManifest.xml
           IM=$(command -v magick || command -v convert || true)
           if [ -z "$IM" ]; then sudo apt-get install -y imagemagick >/dev/null; IM=$(command -v magick || command -v convert); fi
           for f in $(find android/app/src/main/res -name 'splash.png'); do $IM -size 8x8 xc:'#0b4d40' "$f"; done
