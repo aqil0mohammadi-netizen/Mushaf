@@ -76,6 +76,15 @@ jobs:
           grep -n "versionCode\|versionName" android/app/build.gradle
           # ذاكرة أكبر + شاشة بدء خضراء بدل شعار Capacitor
           sed -i 's#<application#<application android:largeHeap="true"#' android/app/src/main/AndroidManifest.xml
+          # اسم التطبيق حسب لغة الجهاز
+          RES=android/app/src/main/res
+          sed -i -E 's#(<string name="app_name">)[^<]*#\1Holy Mushaf#; s#(<string name="title_activity_main">)[^<]*#\1Holy Mushaf#' $RES/values/strings.xml
+          for L in "ar:المصحف الشريف" "fa:قرآن کریم"; do
+            C=${L%%:*}; N=${L#*:}
+            mkdir -p $RES/values-$C
+            printf '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <string name="app_name">%s</string>\n    <string name="title_activity_main">%s</string>\n</resources>\n' "$N" "$N" > $RES/values-$C/strings.xml
+          done
+          grep -rn "app_name" $RES/values*/strings.xml
           IM=$(command -v magick || command -v convert || true)
           if [ -z "$IM" ]; then sudo apt-get install -y imagemagick >/dev/null; IM=$(command -v magick || command -v convert); fi
           for f in $(find android/app/src/main/res -name 'splash.png'); do $IM -size 8x8 xc:'#0b4d40' "$f"; done
