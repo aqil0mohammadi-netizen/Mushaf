@@ -50,6 +50,27 @@ jobs:
           }
           JSON
           npx cap add android
+          # ثبّت حجم الخط داخل التطبيق (حتى لا يكبر الشريط العلوي والسفلي مع إعداد حجم الخط في أندرويد)
+          cat > android/app/src/main/java/com/mushaf/app/MainActivity.java <<'JAVA'
+          package com.mushaf.app;
+
+          import android.os.Bundle;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+              @Override
+              public void onCreate(Bundle savedInstanceState) {
+                  super.onCreate(savedInstanceState);
+                  getBridge().getWebView().getSettings().setTextZoom(100);
+              }
+
+              @Override
+              public void onResume() {
+                  super.onResume();
+                  getBridge().getWebView().getSettings().setTextZoom(100);
+              }
+          }
+          JAVA
           npx cap sync android
           sed -i "s/versionCode 1\$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"$VER\"/" android/app/build.gradle
           grep -n "versionCode\|versionName" android/app/build.gradle
